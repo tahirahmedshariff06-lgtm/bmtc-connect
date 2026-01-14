@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BMTC Connect</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    margin: 0;
+}
+
+header {
+    background: #c62828;
+    color: white;
+    padding: 15px;
+    font-size: 22px;
+    text-align: center;
+}
+
+.container {
+    padding: 15px;
+}
+
+input {
+    width: 95%;
+    padding: 15px;
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    font-size: 18px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 8px;
+    color: white;
+}
+
+.search-btn {
+    background: #1565c0;
+}
+
+.voice-btn {
+    background: #2e7d32;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 15px;
+}
+
+iframe {
+    width: 100%;
+    height: 220px;
+    border: none;
+    border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>🚌 BMTC Connect</header>
+
+<div class="container">
+
+<input type="text" id="searchInput" placeholder="Search Bus No / Place (Majestic, Airport, Nagavara)">
+
+<button class="search-btn" onclick="searchBus()">🔍 Search</button>
+
+<button class="voice-btn" onclick="startVoice('en-IN')">🎤 Voice Search (English)</button>
+<button class="voice-btn" onclick="startVoice('kn-IN')">🎤 ಧ್ವನಿ ಹುಡುಕಾಟ (Kannada)</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+const buses = [
+{no:"291M", from:"Kempegowda Bus Station Bangalore", to:"Govindapura", map:"Govindapura Bangalore"},
+{no:"290C", from:"Shivajinagar Bus Station", to:"Nagavara", map:"Nagavara Bangalore"},
+{no:"290J", from:"Kempegowda Bus Station Bangalore", to:"Mestripalya", stops:"Govindapura Cross, Nagavara", map:"Govindapura Cross Bangalore"},
+{no:"291G", from:"Shivajinagar Bus Station", to:"Govindapura", map:"Govindapura Bangalore"},
+{no:"291N", from:"Govindapura", to:"KR Market", map:"KR Market Bangalore"},
+{no:"500-D", from:"Hebbal Bridge", to:"Central Silk Board", stops:"Nagavara Junction", map:"Nagavara Junction Bangalore"},
+{no:"500-A", from:"Banashankari TTMC", to:"Hebbal Bridge", stops:"Nagavara Junction", map:"Nagavara Junction Bangalore"},
+{no:"290B", from:"Thanisandra", to:"Kempegowda Bus Station Bangalore", stops:"Nagavara, Govindapura Cross", map:"Thanisandra Bangalore"},
+{no:"290KA", from:"KR Market", to:"Nagavara", map:"Nagavara Bangalore"},
+{no:"TR-4", from:"Nagavara", to:"Jaga Jeevan Ram Nagara", stops:"Govindapura Cross", map:"Govindapura Cross Bangalore"},
+{no:"12", from:"Kempegowda Bus Station Bangalore", to:"Banashankari", stops:"Jayanagar 4th Block", map:"Jayanagar 4th Block Bangalore"},
+{no:"13", from:"Shivajinagar Bus Station", to:"Banashankari", stops:"Jayanagar 4th Block", map:"Jayanagar 4th Block Bangalore"},
+{no:"18", from:"Jayanagar 4th Block", to:"Shivajinagar Bus Station", map:"Jayanagar 4th Block Bangalore"},
+{no:"25-A", from:"Jayanagar 4th Block", to:"BTM Layout", map:"BTM Layout Bangalore"},
+{no:"60-A", from:"Jayanagar 9th Block", to:"Vijayanagar", map:"Vijayanagar Bangalore"},
+{no:"215-H", from:"Kempegowda Bus Station Bangalore", to:"Jambu Savari Dinne", stops:"Jayanagar 4th Block", map:"Jayanagar 4th Block Bangalore"},
+{no:"373-A", from:"Jayanagar 4th Block", to:"Electronic City", map:"Electronic City Bangalore"},
+{no:"500-K", from:"ITPL", to:"Banashankari", stops:"Jayanagar 9th Block, 4th Block", map:"ITPL Bangalore"},
+{no:"411-A", from:"Jayanagar 4th Block", to:"Marathahalli", map:"Marathahalli Bangalore"},
+{no:"KIA-5", from:"Banashankari", to:"Kempegowda International Airport Bangalore", map:"Kempegowda International Airport Bangalore"},
+{no:"V-356Q", from:"Kempegowda Bus Station Bangalore", to:"Electronic City", stops:"Jayanagar 4th Block", map:"Electronic City Bangalore"}
+];
+
+function searchBus() {
+    let query = document.getElementById("searchInput").value.toLowerCase();
+    let resultBox = document.getElementById("result");
+    resultBox.innerHTML = "";
+
+    let results = buses.filter(bus =>
+        bus.no.toLowerCase().includes(query) ||
+        bus.from.toLowerCase().includes(query) ||
+        bus.to.toLowerCase().includes(query) ||
+        (bus.stops && bus.stops.toLowerCase().includes(query))
+    );
+
+    if (results.length === 0) {
+        resultBox.innerHTML = "<div class='card'>❌ No buses found</div>";
+        return;
+    }
+
+    results.forEach(bus => {
+        resultBox.innerHTML += `
+        <div class="card">
+            <h3>🚌 Bus No: ${bus.no}</h3>
+            <p><b>From:</b> ${bus.from}</p>
+            <p><b>To:</b> ${bus.to}</p>
+            ${bus.stops ? `<p><b>Stops:</b> ${bus.stops}</p>` : ""}
+            <iframe src="https://maps.google.com/maps?q=${encodeURIComponent(bus.map)}&z=13&output=embed"></iframe>
+        </div>`;
+    });
+}
+
+// 🎤 Voice Search Function
+function startVoice(lang) {
+    if (!('webkitSpeechRecognition' in window)) {
+        alert("Voice search not supported. Use Chrome browser.");
+        return;
+    }
+
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = lang;
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        const speech = event.results[0][0].transcript;
+        document.getElementById("searchInput").value = speech;
+        searchBus();
+    };
+}
+</script>
+
+</body>
+</html>
